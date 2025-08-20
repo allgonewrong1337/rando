@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Car Rental E-Sign Contract</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2em; background: #f7f7f7; }
+    .container { background: #fff; padding: 2em; max-width: 500px; margin: auto; box-shadow: 0 2px 16px rgba(0,0,0,0.09);}
+    label { display: block; margin-top: 1em; }
+    input, textarea { width: 100%; padding: 0.5em; margin-top: 0.2em; }
+    canvas { border: 1px solid #ccc; margin-top: 1em; touch-action: none; }
+    button { margin-top: 1em; padding: 0.5em 1em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Car Rental Agreement</h2>
+    <form id="contractForm">
+      <label>Renter Name
+        <input type="text" name="renterName" required>
+      </label>
+      <label>Vehicle
+        <input type="text" name="vehicle" placeholder="Year, Make, Model" required>
+      </label>
+      <label>Rental Period
+        <input type="text" name="rentalPeriod" placeholder="Start Date - End Date" required>
+      </label>
+      <label>Total Amount Due
+        <input type="number" name="amount" step="0.01" required>
+      </label>
+      <label>Deposit
+        <input type="number" name="deposit" step="0.01">
+      </label>
+      <label>Terms & Conditions
+        <textarea name="terms" rows="4" readonly>
+1. Return vehicle in original condition.
+2. Only authorized drivers.
+3. Payment due before rental.
+4. Late returns may incur fees.
+5. Renter responsible for damages/violations.
+        </textarea>
+      </label>
+      <label>Electronic Signature</label>
+      <canvas id="sigPad" width="400" height="120"></canvas>
+      <button type="button" id="clearBtn">Clear Signature</button>
+      <input type="hidden" name="signature" id="signatureInput">
+      <button type="submit">Submit Contract</button>
+    </form>
+    <div id="output" style="margin-top:2em;"></div>
+  </div>
+
+  <script>
+    // Signature Pad Logic
+    const canvas = document.getElementById('sigPad');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let lastX = 0, lastY = 0;
+
+    function draw(e) {
+      if (!drawing) return;
+      let x, y;
+      if (e.touches) {
+        x = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+        y = e.touches[0].clientY - canvas.getBoundingClientRect().top;
+      } else {
+        x = e.offsetX;
+        y = e.offsetY;
+      }
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      lastX = x; lastY = y;
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+      drawing = true;
+      ctx.beginPath();
+      lastX = e.offsetX; lastY = e.offsetY;
+      ctx.moveTo(lastX, lastY);
+    });
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', () => drawing = false);
+    canvas.addEventListener('mouseout', () => drawing = false);
+
+    // Touch events for mobile
+    canvas.addEventListener('touchstart', function(e){
+      e.preventDefault();
+      drawing = true;
+      const touch = e.touches[0];
+      lastX = touch.clientX - canvas.getBoundingClientRect().left;
+      lastY = touch.clientY - canvas.getBoundingClientRect().top;
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+    });
+    canvas.addEventListener('touchmove', function(e){
+      e.preventDefault();
+      draw(e);
+    });
+    canvas.addEventListener('touchend', function(e){
+      drawing = false;
+    });
+
+    document.getElementById('clearBtn').onclick = function() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+
+    // Form submit
+    document.getElementById('contractForm').onsubmit = function(e) {
+      e.preventDefault();
+      document.getElementById('signatureInput').value = canvas.toDataURL();
+      const data = Object.fromEntries(new FormData(e.target));
+      document.getElementById('output').innerHTML = `
+        <h3>Contract Submitted!</h3>
+        <p><strong>Renter:</strong> ${data.renterName}</p>
+        <p><strong>Vehicle:</strong> ${data.vehicle}</p>
+        <p><strong>Rental Period:</strong> ${data.rentalPeriod}</p>
+        <p><strong>Amount:</strong> $${data.amount}</p>
+        <p><strong>Deposit:</strong> $${data.deposit}</p>
+        <p><strong>Terms:</strong> <pre>${data.terms}</pre></p>
+        <strong>Signature:</strong><br>
+        <img src="${data.signature}" style="border:1px solid #ccc;max-width:200px;">
+        <p>Save this page or take a screenshot to keep your signed contract.</p>
+      `;
+    };
+  </script>
+</body>
+</html>
